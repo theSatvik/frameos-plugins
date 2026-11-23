@@ -37,9 +37,7 @@
     "frameos": {
       "type": "http",
       "url": "https://frameos.studio/mcp",
-      "headers": {
-        "X-FrameOS-Plugin-Version": "0.1.3"
-      },
+      "placement": "server",
       "auth": {
         "CLIENT_ID": "xdXqonkwYm2XzM1Z",
         "scopes": [

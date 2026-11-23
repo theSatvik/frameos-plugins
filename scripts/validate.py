@@ -159,7 +159,6 @@ VERSION_SITES: Tuple[Tuple[str, JsonPath], ...] = (
     (".mcp.json", ("mcpServers", SERVER_KEY, "headers", VERSION_HEADER)),
     ("plugins/frameos/.mcp.json", ("mcpServers", SERVER_KEY, "headers", VERSION_HEADER)),
     (".codex-plugin/mcp.json", ("mcpServers", SERVER_KEY, "http_headers", VERSION_HEADER)),
-    (".cursor-plugin/plugin.json", ("mcpServers", SERVER_KEY, "headers", VERSION_HEADER)),
     ("gemini-extension.json", ("mcpServers", SERVER_KEY, "headers", VERSION_HEADER)),
     ("agent-plugin/mcp.json", ("mcpServers", SERVER_KEY, "headers", VERSION_HEADER)),
 )

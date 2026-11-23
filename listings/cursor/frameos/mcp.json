@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "frameos": {
+      "type": "http",
+      "url": "https://frameos.studio/mcp",
+      "placement": "server",
+      "auth": {
+        "CLIENT_ID": "xdXqonkwYm2XzM1Z",
+        "scopes": ["frameos:mcp", "offline_access"]
+      }
+    }
+  }
+}
