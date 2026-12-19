@@ -49,26 +49,26 @@ What FrameOS keeps from each field, and the platform rules to respect:
 |---|---|---|---|---|
 | YouTube | 95 characters (empty uses the clip's own title) | 4500 characters | Title and description separately | No `<` or `>` characters in either field |
 | Facebook | 95 characters (empty uses the clip's own title) | 4500 characters; if empty, the title is used | Title and description separately | - |
-| Instagram | 95 characters (may be empty) | 4500 characters | title + blank line + description, cut at 2200; with an empty title, the description alone | Put the hook in the first line |
+| Instagram | 95 characters (may be empty) | 4500 characters | title + blank line + description, cut at 2200; with an empty title, the description alone | Put the strongest line first |
 | LinkedIn | 95 characters (may be empty) | 4500 characters | title + blank line + description, cut at 3000; with an empty title, the description alone | Write for a professional feed |
 
 Instagram and LinkedIn join the two fields into one text. To control exactly what appears:
 - Text of 95 characters or fewer: all of it in `title`, `description` empty. The post is exactly that text.
 - Longer text: the opening line or sentence (max 95 characters) in `title`, the rest in `description`. FrameOS inserts one blank line between them, so do not start `description` with blank lines.
 - An empty `title` is fine here: the post is then exactly `description`. (LinkedIn's video title falls back to the clip's own title; it is not part of the post text.)
-- If the first sentence is longer than 95 characters, propose a short hook line to go first (and show it to the user) rather than cutting a sentence in half.
+- If the first sentence is longer than 95 characters, propose a short opening line to go first (and show it to the user) rather than cutting a sentence in half.
 
 `generate_social_copy` returns `title` (up to 100 characters - shorten to 95 before posting), `caption` (up to 4500), and `hashtags` (up to 10). It sees only the clip's transcript (and its title), never the video frames, so it can miss visual context. It never posts and costs no credits, but it is limited to 30 calls per hour per workspace.
 
 How to map a draft:
 - YouTube and Facebook: draft `title` to `title` (trimmed to 95), draft `caption` plus hashtags to `description`.
-- Instagram and LinkedIn: build one text (hook line, blank line, caption, hashtags), check it fits 2200 or 3000 characters, then split it as above.
+- Instagram and LinkedIn: build one text (opening line, blank line, caption, hashtags), check it fits 2200 or 3000 characters, then split it as above.
 
 ## 4. Copy-only platforms (TikTok, X)
 
 `generate_social_copy` accepts tiktok and x, but `post_clip` cannot post there. Deliver instead:
 1. The text, fitted to the platform. X standard accounts allow 280 characters per post; trim unless the user says their account allows longer posts. TikTok's own caption limit applies; FrameOS does not check it.
-2. A fresh captioned download from `export_clip` (link valid about an hour).
+2. A fresh captioned MP4 from `export_clip` (link valid about an hour).
 3. A note that the user uploads it in the TikTok or X app. Never say FrameOS posted it.
 
 ## 5. The confirmation card
@@ -108,7 +108,7 @@ Rules:
 
 ## 6. Progress messages while posting
 
-The job `message` moves through steps like: queued, loading account, downloading clip, then per platform:
+The job `message` moves through steps like: queued, loading account, fetching the clip, then per platform:
 - YouTube: uploading to YouTube.
 - Facebook: uploading to Facebook.
 - Instagram: preparing Instagram Reel, Instagram is processing the Reel (can repeat for several minutes), publishing Instagram Reel.
@@ -123,7 +123,7 @@ When the post job is `failed`, its `message` says why. Never re-post automatical
 | Message starts with | Meaning | Tell the user |
 |---|---|---|
 | social account not found or disconnected; no usable access token; Instagram account id is missing; token refresh failed | The connection to the platform is broken or expired | Reconnect the account at https://frameos.studio/dashboard/social-accounts, then ask again. Nothing was posted. |
-| posting to ... is not supported yet | That platform is copy-only | Offer Workflow C (copy plus download). |
+| posting to ... is not supported yet | That platform is copy-only | Offer Workflow C (copy plus the MP4 link). |
 | Instagram container creation failed | Instagram refused the video before publishing | Summarise Instagram's reason from the message. Nothing was published. |
 | Instagram media processing failed / timed out | Instagram could not process the video | Nothing was published. Offer to try again later, with a fresh confirmation. |
 | Instagram publish failed | The final publish step was refused | Ask the user to check their profile before any new attempt. |

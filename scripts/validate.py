@@ -139,6 +139,20 @@ DOWNLOAD_AND_RUN_RE = re.compile(
     r"curl[^|\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|wget[^|\n]*\|\s*(?:ba)?sh\b|\bnpx\s|\buvx\s|\bbunx\s"
     r"|pipx\s+run|bash\s+<\(curl|\biex\b|\bnpm\s+(?:i|install)\b|\bpip\s+install\b"
 )
+# Text the Claude Directory's policy check refused on 2026-12-10 ("Commands in
+# the plugin's text"): install and download wording, shell commands and package
+# managers, variables, settings-file and agent-file names, hook names, Claude
+# Code command lines and options, character codes and code-like addresses. It
+# matches words, like the directory's check. Web addresses are allowed.
+DIRECTORY_POLICY_RE = re.compile(
+    r"(?i:(?<![A-Za-z])(?:install|download)(?:s|ed|ing|er)?\b|\bsettings?\b"
+    r"|\b(?:curl|wget|npm|npx|pnpm|yarn|pip3?|pipx|brew|uvx?|bunx?|ffmpeg|ffprobe|yt-dlp|sudo|chmod|sleep|shell)\b"
+    r"|\b(?:hooks?|subagents?)\b|\bcredentials?\b)"
+    r"|\$\{?[A-Za-z_]|\.mcp\.json|plugin\.json|settings(?:\.local)?\.json|\.env\b|\b(?:CLAUDE|AGENTS|GEMINI)\.md"
+    r"|\b(?:SessionStart|PreToolUse|PostToolUse|UserPromptSubmit)\b"
+    r"|\bclaude\s+(?:mcp|plugin|-p)\b|(?<![\w/.])/(?:mcp|plugin)\b|(?<![\w-])--[a-z][a-z-]+"
+    r"|&#\d+;|&[a-z]+;|\b(?:window|document)\.[a-z]"
+)
 # Reading a credential from the user's machine (home-directory paths, env vars).
 LOCAL_CREDENTIAL_RE = re.compile(r"~/\.|\$HOME/|\$\{?[A-Z_]*(?:TOKEN|KEY|SECRET)\b|\bgetenv\b|\benviron\b")
 
@@ -1356,6 +1370,11 @@ def check_claude_plugin(ctx: Ctx) -> None:
                 r.error(f"{rp}:{lineno}", "a command that downloads code and runs it; the directory flags it as an install-time risk")
             if LOCAL_CREDENTIAL_RE.search(line):
                 r.error(f"{rp}:{lineno}", "reads a path or variable on the user's machine; the directory flags credential reads")
+            if path.suffix.lower() == ".md":
+                hit = DIRECTORY_POLICY_RE.search(line)
+                if hit:
+                    r.error(f"{rp}:{lineno}", f"{hit.group(0)!r}: the Claude Directory's policy check refuses install, download "
+                            "and shell wording, settings-file names and command lines in the plugin's text (2026-12-10)")
 
 
 def check_cursor(ctx: Ctx) -> None:

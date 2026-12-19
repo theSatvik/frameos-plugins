@@ -11,7 +11,8 @@ What it does, in order:
    copy). Files that no longer exist in ``skills/`` are deleted from the mirror.
 3. Builds the Claude plugin's copy, ``plugins/frameos/skills/``, from ``skills/``
    with the setup skill's per-app steps narrowed to Claude Code, claude.ai,
-   Claude Desktop and Cowork, and copies ``LICENSE`` and ``assets/icon.png``
+   Claude Desktop and Cowork (its connection reference is
+   ``scripts/claude_hosts.md``, with no install steps or commands), and copies ``LICENSE`` and ``assets/icon.png``
    (as ``.claude-plugin/icon.png``) into ``plugins/frameos/``.
    That folder is the whole Claude plugin (the marketplace's ``source``), so the
    repo's docs, scripts and tests never ship with it.
@@ -45,15 +46,42 @@ SKILLS_DIR = Path("skills")
 MIRROR_DIR = Path("agent-plugin") / "skills"
 CLAUDE_PLUGIN_DIR = Path("plugins") / "frameos"
 CLAUDE_SKILLS_DIR = CLAUDE_PLUGIN_DIR / "skills"
-# The Claude plugin installs only in Claude apps, so its setup skill keeps the
-# Claude sections and the generic one; every other app's steps (and their
-# install commands) stay out of it. Each edit is skipped when its text is absent.
-CLAUDE_HOST_SECTIONS = ("Claude", "Any other MCP client")
+# The Claude plugin is only used in Claude apps, so its setup skill drops every
+# other app's rows. Each regex edit is skipped when its text is absent.
 CLAUDE_OTHER_APPS = ("Codex", "ChatGPT", "Cursor", "Gemini", "VS Code", "GitHub Copilot", "Perplexity", "Devin")
-CLAUDE_HOSTS_NOTE = (
-    "This copy covers Claude Code, claude.ai, Claude Desktop and Cowork. "
-    "Steps for every other app are at https://frameos.studio/plugin."
+# The Claude Directory's policy check (2026-12-10) refuses install steps, shell
+# commands, settings-file names and Claude Code command lines anywhere in the
+# plugin. The Claude copy of hosts.md is therefore this hand-written file, and
+# the setup skill's install and command wording is replaced below. An edit whose
+# text is absent is skipped; validate.py's DIRECTORY_POLICY_RE catches anything
+# the directory would refuse.
+CLAUDE_HOSTS_FILE = Path("scripts") / "claude_hosts.md"
+CLAUDE_SETUP_EDITS = (
+    ("Connect FrameOS to this agent,", "Connect FrameOS to Claude,"),
+    ("Use when the user asks to install, connect, set up,", "Use when the user asks to connect, set up,"),
+    ('An "installed", "enabled" or "connected" label', 'An "enabled" or "connected" label'),
+    ("the plugin or connector is not installed or not enabled in this app.",
+     "the plugin or connector is not added or not enabled in this app."),
+    ("2. Give the install and sign-in steps for that app from [hosts](references/hosts.md). "
+     "The server is always `https://frameos.studio/mcp` (Streamable HTTP, OAuth sign-in).",
+     "2. Give the steps for that app from [hosts](references/hosts.md): add FrameOS from the Claude Directory, "
+     "then connect the FrameOS account."),
+    ("3. In terminal apps you may run the install commands yourself when the user asked you to install FrameOS. "
+     "Sign-in always happens", "3. Sign-in always happens"),
+    ("| Claude Code | `/mcp`, select `plugin:frameos:frameos`, choose to authenticate | `claude mcp list` |",
+     "| Claude Code | open the MCP servers menu, choose FrameOS (`plugin:frameos:frameos`) and sign in | the same menu shows whether FrameOS is connected |"),
+    ("If FrameOS was added by hand rather than as the plugin, the server name in Claude Code is `frameos` "
+     "instead of `plugin:frameos:frameos`. Full install steps, sign-out commands and app limits are in "
+     "[hosts](references/hosts.md).", "Sign-out steps and app limits are in [hosts](references/hosts.md)."),
+    ("Commands the user has to run in their own app are fine to show.",
+     "Menu paths the user has to follow in their own app are fine to show."),
 )
+
+
+def _apply_edits(text: str, edits: Tuple[Tuple[str, str], ...]) -> str:
+    for old, new in edits:
+        text = text.replace(old, new)
+    return text
 
 # Never copied into the mirror (and validate.py forbids most of them anyway).
 IGNORED_NAMES = {".DS_Store", "Thumbs.db", "__pycache__", ".pytest_cache"}
@@ -149,14 +177,6 @@ def collect_tree(base: Path) -> Tuple[Dict[str, bytes], List[str]]:
     return files, problems
 
 
-def _keep_sections(text: str, keep: Tuple[str, ...], note: str) -> str:
-    """Keep the preamble and the '## ' sections whose heading starts with one of ``keep``; put ``note`` first."""
-    parts = re.split(r"(?m)^(?=## )", text)
-    kept = [p for p in parts[1:] if p[3:].startswith(keep)]
-    if len(parts) == 1 or not kept:
-        return text
-    return parts[0] + note + "\n\n" + "".join(kept)
-
 
 def _claude_frontmatter(text: str) -> str:
     """Drop SKILL.md frontmatter keys the Claude Directory refuses from an organization
@@ -175,16 +195,17 @@ def claude_skill_text(rel: str, text: str) -> str:
     if rel.endswith("/SKILL.md"):
         text = _claude_frontmatter(text)
     if rel == "frameos-setup/references/hosts.md":
-        return _keep_sections(text, CLAUDE_HOST_SECTIONS, CLAUDE_HOSTS_NOTE)
+        return read_text(repo_root() / CLAUDE_HOSTS_FILE)
     if rel == "frameos-setup/SKILL.md":
         text = re.sub(r"(?m)^1\. Identify the app: .*$",
                       "1. Identify the app: Claude Code, claude.ai / Claude Desktop / Cowork, or another MCP client. If unclear, ask once.",
                       text)
         text = re.sub(r"; in Codex `[^`]*` also works", "", text)
+        text = _apply_edits(text, CLAUDE_SETUP_EDITS)
         # Table rows for other apps (reconnect steps, app-specific errors).
         return re.sub(r"(?m)^\| (?:" + "|".join(map(re.escape, CLAUDE_OTHER_APPS)) + r").*\n", "", text)
     if rel == "frameos-clip/references/workflow-details.md":
-        text = re.sub(r"(?m)^(\| Has a shell \| )[^|]*\|", r"\1Claude Code, or any agent with a terminal |", text)
+        text = re.sub(r"(?m)^(\| Has a terminal \| )[^|]*\|", r"\1Claude Code, or any app with a terminal |", text)
         return re.sub(r"(?m)^(\| Chat only \| )[^|]*\|", r"\1claude.ai, Claude Desktop chat and Cowork |", text)
     return text
 

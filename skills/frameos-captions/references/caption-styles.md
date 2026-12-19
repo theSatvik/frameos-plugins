@@ -41,7 +41,7 @@ Look = the category the FrameOS web app files the style under. Case = how the wo
 | `none` | No captions | - | - | - | - | No captions at all; the export is the clip as rendered |
 
 Notes:
-- Text colour, outline and case are part of each style. There is no colour or case setting - to change them, pick another style.
+- Text colour, outline and case are part of each style. There is no colour or case option - to change them, pick another style.
 - Pod P (and, less so, Simple) are already very large. Keep `scale` at 1.2 or below on them.
 - The Instagram style's Arial font is built in. Arial is not one of the selectable fonts, so do not send it in `appearance`.
 
@@ -130,7 +130,7 @@ All keys are optional. Send only the keys you want to change from the style's ow
 - Omitting `appearance`, or sending an empty object, clears every saved tweak and returns to the style's own look.
 - The saved look applies to the next export and to posting. Each distinct look has its own export file, so the first export after a change renders a new one.
 
-## Turning vague asks into settings
+## Turning vague asks into a style
 
 Keep the clip's current style unless the ask is about the style itself. Merge new tweaks into the clip's current `captionAppearance` and send the whole object.
 
@@ -154,7 +154,7 @@ Keep the clip's current style unless the ask is about the style itself. Merge ne
 | "One word at a time" | `focus` (still shows up to 3 words, with one emphasised) |
 | "Lowercase" / "not all caps" | A Sentence-case style: `soft-landing`, `blur-in`, `deep-diver`, `seamless-bounce` |
 | "All caps" | A CAPS style such as `karaoke` or `simple` |
-| "Yellow captions" / another colour | No colour setting. Nearest: `with-backdrop` (yellow), `glitch-infinite` (amber), `pod-p` (pink) |
+| "Yellow captions" / another colour | No colour option. Nearest: `with-backdrop` (yellow), `glitch-infinite` (amber), `pod-p` (pink) |
 | "Serif" / "typewriter" / "comic" font | `font` Marcellus / Roboto Mono / Luckiest Guy |
 | "No animation, same look" | `anim` `none` |
 | "Remove the captions" | Style `none` |

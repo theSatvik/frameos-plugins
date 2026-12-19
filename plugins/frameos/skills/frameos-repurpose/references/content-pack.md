@@ -67,8 +67,8 @@ Your content pack - <episode title>
 
 | # | Clip | Length | Score | From the episode | Captioned MP4 | Thumbnail |
 |---|------|--------|-------|------------------|---------------|-----------|
-| 1 | <title> | 0:58 | 8.7/10 | 12:04-13:02 | download | image |
-| 2 | <title> | 1:12 | 8.1/10 | 31:40-32:52 | download | - |
+| 1 | <title> | 0:58 | 8.7/10 | 12:04-13:02 | MP4 | image |
+| 2 | <title> | 1:12 | 8.1/10 | 31:40-32:52 | MP4 | - |
 
 Post copy
 1. <title>
@@ -79,7 +79,7 @@ Post copy
 
 All clips are in your collection "<name>".
 Credits used: <actual, from the usage history> - balance now <balance>.
-Download and image links expire in about an hour - ask me to refresh them.
+MP4 and image links expire in about an hour - ask me to refresh them.
 Next: I can post any of these (I will confirm each one), refresh links, or try another caption style.
 ```
 

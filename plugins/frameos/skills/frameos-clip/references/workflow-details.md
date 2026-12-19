@@ -6,7 +6,7 @@ Reference for the frameos-clip skill. Field names and messages are exactly what 
 
 - `state` is one of `pending`, `processing`, `completed`, `failed`, `cancelled`. Project `status` (from `list_projects` and `get_project`) uses the same five words.
 - Progress units differ: `get_job` and `get_project` report 0-1, `list_projects` reports 0-100.
-- `get_job` also returns `message`, the total ETA in `eta_seconds` (may be empty until the video is downloaded) and the seconds remaining (0 once finished). A render job has no `result`; read the clips with `list_clips`.
+- `get_job` also returns `message`, the total ETA in `eta_seconds` (may be empty until FrameOS has fetched the video) and the seconds remaining (0 once finished). A render job has no `result`; read the clips with `list_clips`.
 - A job id FrameOS has no record of reads as `pending` with an empty message forever. If a render stays like that for more than 5 minutes, check the project with `list_projects`.
 - `get_project` has no error text. The failure reason is in `list_projects` (`errorMessage`) and in the job `message`.
 - Job id shapes: a render is clip:render:<project id>; an export is the word export, the clip id and a time, joined by colons. A project's render job id can be rebuilt from the project id.
@@ -17,10 +17,10 @@ Reference for the frameos-clip skill. Field names and messages are exactly what 
 | `message` | `progress` | Say to the user |
 |---|---|---|
 | `queued` | 0 | waiting to start |
-| `downloading source` | 0.05 | downloading the video |
-| starts with "source blocked the download" | 0.05 | the site blocked the download; FrameOS tries again a couple of times, a few minutes apart |
+| says the source is being fetched | 0.05 | fetching the video |
+| says the source blocked FrameOS | 0.05 | the site blocked FrameOS; FrameOS tries again a couple of times, a few minutes apart |
 | `transcribing` | 0.1 | transcribing the audio |
-| `scoring hooks across N segments` | 0.3 | finding the strongest moments |
+| starts with `scoring` | 0.3 | finding the strongest moments |
 | `rendering N clips` | 0.45 | rendering N clips |
 | `rendered k/N clips` | 0.45-0.95 | rendered k of N clips |
 | `N clips ready` (state `completed`) | 1.0 | done - call `list_clips` |
@@ -34,10 +34,10 @@ Reference for the frameos-clip skill. Field names and messages are exactly what 
 
 | Host type | Examples | How to wait | Render | Caption export |
 |---|---|---|---|---|
-| Has a shell | Claude Code, or any agent with a terminal | `sleep 30` between render checks or `sleep 5` between export checks, in the shell; keep each sleep at 60 seconds or less | first check at about 60 s, then every 20-30 s; stop after about 45 min (or ETA plus 15 min if longer) | every 5 s; stuck after 10 min |
+| Has a terminal | Claude Code, or any app with a terminal | pause about 30 seconds between render checks or 5 seconds between export checks; keep each pause at 60 seconds or less | first check at about 60 s, then every 20-30 s; stop after about 45 min (or ETA plus 15 min if longer) | every 5 s; stuck after 10 min |
 | Chat only | claude.ai, Claude Desktop chat and Cowork | tool calls run back to back; you cannot pause | at most 3 checks per reply, spaced by other useful work, then report progress and hand back | a few checks spaced by other work, then hand back |
 
-- If the shell refuses to sleep, space checks by doing other useful work, and never call `get_job` more than twice a minute.
+- If you cannot pause, space checks by doing other useful work, and never call `get_job` more than twice a minute.
 - Handing back: tell the user what stage it reached and to say "check my FrameOS render" later. On return, call `list_projects` (newest first), match the project by id or title, then continue polling, list the clips, or read the failure.
 - When you stop at the cap, the render keeps going on FrameOS. Say so; do not re-submit.
 
@@ -50,7 +50,7 @@ The video itself (same source gives the same result - do not re-submit it unchan
 | Code | Meaning | Next step for the user |
 |---|---|---|
 | `(source_too_short)` | under 30 seconds of video | use a longer video |
-| `(insufficient_credits)` | the balance did not cover the video. Checked at submit when the length is known (the 402 message, saved on the project), otherwise right after download. Nothing was charged | add credits (the pricing page in the ground rules) or use a shorter video, then submit the same link or `gs_path` again: it re-runs this project |
+| `(insufficient_credits)` | the balance did not cover the video. Checked at submit when the length is known (the 402 message, saved on the project), otherwise right after FrameOS fetches the video. Nothing was charged | add credits (the pricing page in the ground rules) or use a shorter video, then submit the same link or `gs_path` again: it re-runs this project |
 | `(no_clips_found)` | not enough clear speech | use a longer video, or one with more talking |
 | `(no_publishable_clips)` | moments found, none stood on their own | use a longer video, or one where the speaker finishes complete thoughts |
 | `(not_a_video)` | the file is an image | upload a video file |
@@ -61,10 +61,10 @@ Link imports that will not fix themselves:
 
 | Code | Meaning | Next step for the user |
 |---|---|---|
-| `(source_members_only)` | members-only YouTube video | upload the file (YouTube Studio can download your own videos) |
+| `(source_members_only)` | members-only YouTube video | upload the file (creators can save their own videos from YouTube Studio) |
 | `(source_requires_auth)` | the video needs a sign-in or is private | make it public, or upload the file |
-| `(source_format_unavailable)` | no compatible version could be downloaded | upload the file |
-| any other code for a refused download | the site would not let FrameOS download it | upload the file |
+| `(source_format_unavailable)` | no compatible version could be fetched | upload the file |
+| any other code where the site refused FrameOS | the site would not let FrameOS fetch the video | upload the file |
 | `(unsupported_url)` | FrameOS cannot import from this site | upload the file |
 | `(not_direct_media)` | the link is not a video file or a supported video page | use the video's own page link, a direct file link, or upload |
 | `(blocked_host)` | private or internal address | use a public link |
@@ -75,9 +75,9 @@ Link imports that will not fix themselves:
 
 Temporary (FrameOS may re-run these once by itself within about an hour - check `list_projects` again later before suggesting anything else):
 
-`(source_forbidden)`, `(source_download_timeout)`, `(source_rate_limited)`, `(dns_failed)`, `(empty_download)`, `(direct_download_failed)`, `(google_drive_failed)`, `(download_failed)`, `(source_download_failed)`, `(render_failed)`, and any other code for a failed download.
+`(source_forbidden)`, `(source_rate_limited)`, `(dns_failed)`, `(google_drive_failed)`, `(render_failed)`, the codes for a fetch that timed out, came back empty or failed, and any other code not in the tables above.
 
-If one of these is still `failed` after the automatic retry: for a link, suggest uploading the file directly (some sites block server downloads); otherwise suggest trying again later. Re-submitting a link whose last render failed re-runs that same project (it may reuse settings chosen for it earlier in the web app).
+If one of these is still `failed` after the automatic retry: for a link, suggest uploading the file directly (some sites block FrameOS's servers); otherwise suggest trying again later. Re-submitting a link whose last render failed re-runs that same project (it may reuse options chosen for it earlier in the web app).
 
 Messages without a code:
 
@@ -102,13 +102,13 @@ Messages without a code:
 | 422 `Unsupported aspect ratio` | shape not allowed | use 9:16, 4:5, 3:4, 1:1 or 16:9 |
 | 422 with a list of field errors | link not http(s) or not 8-2048 characters, clip count outside 1-20, or focus text over 1000 characters | fix the field and submit again |
 | 500 or 503 `FrameOS is temporarily unavailable...` | temporary | wait a minute, retry once |
-| `already_running` in the response | this link is already rendering in this workspace; new settings ignored | tell the user and poll that job |
+| `already_running` in the response | this link is already rendering in this workspace; new options ignored | tell the user and poll that job |
 
 ## Uploading a local file
 
-1. Pre-checks with the shell: the file exists, its size, and its duration in seconds if `ffprobe` is installed. Under 30 seconds: do not submit. Credits: the minutes, rounded up.
+1. Pre-checks: the file exists, its size, and its length in seconds if you can measure it. Under 30 seconds: do not submit. Credits: the minutes, rounded up.
 2. `create_upload_link` with `filename` = the real name with its extension (.mp4, .mov, .mkv, .webm ...). The stored file keeps that extension and the project is titled after it.
-3. Send the bytes with one PUT, using the command in the skill's upload step. Quote the URL (it contains `&`). The Content-Type header is not checked, so `video/mp4` is fine for any video.
+3. Send the bytes with one HTTP PUT to `upload_url`, as in the skill's upload step. Keep the link intact (it contains `&`). The Content-Type header is not checked, so `video/mp4` is fine for any video.
 4. `submit_uploaded_video` with the exact `gs_path` returned in step 2.
 
 | Error | Meaning | What to do |
@@ -120,14 +120,14 @@ Messages without a code:
 | 500 or 503 `FrameOS is temporarily unavailable...` | temporary FrameOS problem | retry once later |
 
 - The upload link (the PUT) expires after 1 hour. The `gs_path` carries the workspace, so it can still be submitted after that.
-- An upload's length is not known at submit: the credit check runs right after FrameOS downloads it, and a shortfall fails the render with `(insufficient_credits)`, charging nothing. The file is kept, so after the user adds credits, submit the same `gs_path` again.
+- An upload's length is not known at submit: the credit check runs right after FrameOS receives it, and a shortfall fails the render with `(insufficient_credits)`, charging nothing. The file is kept, so after the user adds credits, submit the same `gs_path` again.
 - Submitting the same `gs_path` again while it renders returns `already_running`; after a failed render it re-runs the same project.
 - After a successful render FrameOS deletes the uploaded source. Another render of the same file (for another shape) needs a new upload and is charged again.
 - Do not paste the upload URL into replies or save it to a file.
 
 ## Supported sources
 
-- YouTube, Vimeo, Twitch and Kick video links, and other sites FrameOS's downloader supports, for videos the user owns or has the rights to use. Some sites block server downloads; uploading the file always avoids that.
+- YouTube, Vimeo, Twitch and Kick video links, and other sites FrameOS can import from, for videos the user owns or has the rights to use. Some sites block FrameOS's servers; uploading the file always avoids that.
 - Public Google Drive files, shared as "Anyone with the link" (single files, not folders).
 - Direct video file URLs ending in .mp4, .m4v, .mov, .mkv, .webm, .avi, .mpeg or .mpg.
 - Not supported: links that need a sign-in, private or members-only videos, localhost and private or internal addresses.
@@ -139,7 +139,7 @@ FrameOS estimates about 1.1 x (180 + 0.2 x source seconds + 180 x clip count) se
 
 ## Exports
 
-- `exportRequired` is true when the clip has overlay captions in a style other than `none`. Then `downloadUrl` is empty, and `url` and `previewUrl` play without captions; only the export has captions burned in.
+- `exportRequired` is true when the clip has overlay captions in a style other than `none`. Then the clip's direct file link (`downloadUrl`) is empty, and `url` and `previewUrl` play without captions; only the export has captions burned in.
 - Clips with captions already burned in, or with style `none`, export as `ready` straight away.
 - Export links last about 1 hour; preview links between 1 and 12 hours. Fetch fresh ones with `export_clip` or `list_clips` instead of reusing old ones.
 
@@ -154,4 +154,4 @@ FrameOS estimates about 1.1 x (180 + 0.2 x source seconds + 180 x clip count) se
 
 - Submit response: `project.id`, `job.job_id`, `job.eta_seconds`, `job.status` (only when `already_running`).
 - `list_projects` rows: `id`, `title`, `status`, `progress` (0-100), `processingMessage`, `errorMessage`, `clipCount`, `createdAt`.
-- `list_clips` items: `id`, `title`, `hook`, `rank`, `score` (0-1), `startTime` and `endTime` (seconds in the source), `previewUrl`, `url`, `captionMode`, `captionStyle`, `exportRequired`, `aspectRatio`.
+- `list_clips` items: `id`, `title`, a one-line summary, `rank`, `score` (0-1), `startTime` and `endTime` (seconds in the source), `previewUrl`, `url`, `captionMode`, `captionStyle`, `exportRequired`, `aspectRatio`.

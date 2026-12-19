@@ -6,21 +6,22 @@ This folder is the whole Claude plugin: eight skills and the FrameOS connector.
 
 ## What's inside
 
-- **Skills:** frameos-setup, frameos-clip, frameos-captions, frameos-find-moments, frameos-thumbnails, frameos-publish, frameos-library and frameos-repurpose, in [`skills/`](skills/).
-- **Connector:** the hosted FrameOS MCP server at `https://frameos.studio/mcp`, set in [`.mcp.json`](.mcp.json). You sign in once with your FrameOS account in your browser.
+- **Skills:** frameos-setup, frameos-clip, frameos-captions, frameos-find-moments, frameos-thumbnails, frameos-publish, frameos-library and frameos-repurpose.
+- **Connector:** the hosted FrameOS MCP server at https://frameos.studio/mcp. You sign in once with your FrameOS account in your browser.
 
-## Install
+## Getting started
 
-- **claude.ai, Claude Desktop and Cowork:** add FrameOS from the Claude Directory, then connect your FrameOS account when asked.
-- **Claude Code:** run `/plugin marketplace add theSatvik/frameos-plugins`, then `/plugin install frameos@frameos`, and sign in from `/mcp`.
+Add FrameOS from the Claude Directory, then connect your FrameOS account when Claude asks. Steps for other apps are at https://frameos.studio/plugin.
 
-Steps for other apps are at https://frameos.studio/plugin.
+## AI models FrameOS uses
+
+FrameOS uses AI models on its own servers to do some of the work, so part of what it returns is written by those models, not by the Claude you're chatting with. FrameOS calls Anthropic's Claude, Google's Gemini, and open models run by Groq to transcribe the audio, pick and title clips, write thumbnail headlines and draft post copy.
 
 ## What this plugin sends
 
-- **Two addresses, nothing else.** The plugin points Claude at the FrameOS connector, `https://frameos.studio/mcp`, and at FrameOS sign-in, `https://clerk.frameos.studio`, which you see once when you connect your account. Upload and download links the connector hands back point at FrameOS's own file storage and expire.
-- **No code of its own.** The plugin is written instructions (skills) and connection settings, with no hooks, scripts or binaries, and nothing runs on install. Claude makes every request. In apps with a terminal, Claude uses `curl` to upload a video file you name and, if you ask, to save finished MP4s.
-- **No tracking.** No analytics or telemetry. The only extra detail is the plugin's version number, sent as an `X-FrameOS-Plugin-Version` header.
+- **Two addresses, nothing else.** The plugin points Claude at the FrameOS connector, https://frameos.studio/mcp, and at FrameOS sign-in, https://clerk.frameos.studio, which you see once when you connect your account. Links the connector hands back for uploads and finished files point at FrameOS's own file storage and expire.
+- **No code of its own.** The plugin is written instructions (skills) and the connector's address. It contains no scripts or programs, and nothing runs when you add it. Claude makes every request.
+- **No tracking.** No analytics or telemetry. The only extra detail is the plugin's version number, sent with each request to FrameOS.
 - **Nothing goes public without you.** The skills ask you to confirm every post, every time, before anything is published.
 
 Making clips and thumbnails uses credits from your FrameOS account; plans are on https://frameos.studio/pricing.

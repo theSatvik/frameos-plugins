@@ -115,12 +115,12 @@ class ClaudeCopyTest(fx.FixtureCase):
         "## Any other MCP client\n\n- Add the server URL.\n"
     )
 
-    def test_setup_hosts_keep_only_claude_and_generic_sections(self) -> None:
+    def test_setup_hosts_is_the_claude_only_file(self) -> None:
         self.write("skills/frameos-setup/references/hosts.md", self.HOSTS)
         sync.sync(self.root)
         text = self.read("plugins/frameos/skills/frameos-setup/references/hosts.md")
-        self.assertIn("## Claude Code (terminal)", text)
-        self.assertIn("## Any other MCP client", text)
+        self.assertEqual(text, (sync.repo_root() / sync.CLAUDE_HOSTS_FILE).read_text(encoding="utf-8"))
+        self.assertIn("## Claude Code", text)
         self.assertIn("Steps for every other app are at https://frameos.studio/plugin.", text)
         self.assertNotIn("Codex", text)
         self.assertNotIn("~/.gemini", text)

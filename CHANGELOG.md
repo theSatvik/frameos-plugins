@@ -4,6 +4,15 @@ All notable changes to the FrameOS plugin, skills and extension packages. The fo
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-20
+
+### Changed
+
+- The Claude Directory's automatic policy check refused v0.1.3 on 2026-12-10 ("Commands in the plugin's text"; it named README.md, the setup skill's hosts reference, frameos-clip, frameos-captions and the clip workflow details). The skills no longer give shell commands: the local-file upload and saving an MP4 are described in words (one HTTP PUT to the upload link; fetch the MP4 link into a file), and the polling table says to pause rather than giving a command. Install, download, shell, settings and hook wording is gone from the skills and ground rules: links are "MP4 links" or "save links", the clip's `hook` field is "its one-line summary", and the temporary-failure list names the fetch failures in words instead of listing every code.
+- The Claude plugin's setup reference is now `scripts/claude_hosts.md`, written for Claude Code, claude.ai, Claude Desktop and Cowork with menu steps only (no install commands, no Claude Code command lines), and `scripts/sync.py` rewrites the setup skill's install and command wording for the Claude copy. Other hosts keep their steps in `skills/frameos-setup/references/hosts.md`.
+- The Claude plugin's README drops the install commands, the settings-file link and the header name, and adds "AI models FrameOS uses": FrameOS calls Anthropic's Claude, Google's Gemini and open models run by Groq to transcribe, pick and title clips, write thumbnail headlines and draft post copy. The Claude Directory asks listings to say when another model writes part of the answer and who runs it (the connector was sent back for this on 2026-12-12).
+- `validate.py` checks every Markdown file in `plugins/frameos/` for the wording the directory refused (`DIRECTORY_POLICY_RE`); web addresses and field names such as `downloadUrl` stay allowed.
+
 ## [0.1.3] - not yet released
 
 ### Changed

@@ -22,7 +22,7 @@ Load this when choosing a source, shape or style reference, or when reading a th
 |---|---|---|---|
 | `clip_id` | The clip's rendered video file | Shorts, Reels and TikTok covers; any project made from an uploaded file | On a `free` plan the frames include the small FrameOS watermark (paid plans with a brand logo show that logo instead) |
 | `video_id` (the project ID) | The project's original source video | A thumbnail for the full episode, e.g. the main YouTube upload | Fails for uploaded-file projects - the source file is removed after rendering. Use a clip instead |
-| `url` | A public video link, downloaded fresh | A video that is not in FrameOS yet | Must be a public http(s) link of the kind FrameOS can clip (YouTube, Vimeo, Twitch, Kick, public Google Drive file, direct video file). `gs://` paths, local files and private or internal addresses are refused with "url must be a public http(s) video link". Long videos take longer to download |
+| `url` | A public video link, fetched fresh | A video that is not in FrameOS yet | Must be a public http(s) link of the kind FrameOS can clip (YouTube, Vimeo, Twitch, Kick, public Google Drive file, direct video file). `gs://` paths, local files and private or internal addresses are refused with "url must be a public http(s) video link". Long videos take longer to fetch |
 
 The headline is written from what is said in the source. A clip gives a headline about that moment; a full video gives one about the whole episode.
 
@@ -58,8 +58,8 @@ What to say before starting (fill in the numbers):
 
 - `create_thumbnail_job` returns `jobId` (camelCase) and status `queued`.
 - `get_thumbnail_job` returns the job `state` (`pending`, `processing`, `completed`, `failed`, `cancelled`), `progress` from 0 to 1, a `message`, a time estimate (about 120 s), and `result` once completed.
-- Typical message order: queued, starting, downloading source (link and project sources), transcribing clip, matching your style (style reference or non-vertical shape) or sampling frames, finalizing, done.
-- Cadence: first check about 20 s after starting, then every 10 s. Usually done in about 2 minutes; a long link can take several minutes to download.
+- Typical message order: queued, starting, fetching the source (link and project sources), transcribing clip, matching your style (style reference or non-vertical shape) or sampling frames, finalizing, done.
+- Cadence: first check about 20 s after starting, then every 10 s. Usually done in about 2 minutes; a long link can take several minutes to fetch.
 - A chat app that can't wait: say the job is running and, when the user asks again, call `get_thumbnail_job` for the same job (its result keeps the reasons and the headline). `list_thumbnails` has fresh links but no reasons.
 - Stop after 15 minutes. A job still `pending` by then most likely never started; do not start another automatically. Check `list_thumbnails` later.
 - There is no cancel tool. Never start a duplicate job while one is running - each delivered image is charged.
@@ -70,13 +70,13 @@ When `state` is `completed`, `result` contains:
 
 - `thumbnails`: a list, one item per image:
   - `url` - preview link (expires within hours)
-  - `downloadUrl` - forced-download link (expires after about an hour)
+  - `downloadUrl` - a link that saves the image file (expires after about an hour)
   - `role` - short label, e.g. Best Match, Alternative, Wildcard, or a design name such as Scene Headline
   - `reason` - one sentence on why this design was chosen
   - `template` - internal design name (do not show it unless asked)
   - `width`, `height` - pixel size
 - `title` - the headline idea in one line; also a decent video title suggestion
-- `hook` - the headline pieces: `topic`, `kicker` (small line above), `line1`, `line2` (the big text), and a short rationale
+- the headline pieces: `topic`, `kicker` (small line above), `line1`, `line2` (the big text), and a short rationale
 
 `list_thumbnails` (newest first, `limit` 1 to 100, default 30) returns saved thumbnails with fresh links: `id`, `url`, `downloadUrl`, `template`, `role`, `title`, `width`, `height`, `jobId`, `createdAt`. It has no `reason`. Group rows by `jobId` to find one job's results.
 
@@ -96,7 +96,7 @@ Good references:
 
 Rules:
 - It must be a direct public `http(s)` link to an image file (jpg or png). A web page link, a login-only link or a private file will not work.
-- If the image cannot be downloaded, the job still runs with the house style and gives no warning. If the results look nothing like the reference, say so.
+- If FrameOS cannot fetch the image, the job still runs with the house style and gives no warning. If the results look nothing like the reference, say so.
 - Do not encourage copying another creator's branding. If the user points at someone else's thumbnail, mention that a logo or name from it may be carried over and should be checked before use.
 - Storage paths (gs:// links), local files and private or internal addresses are refused with "style_ref must be a public http(s) image link".
 
@@ -119,9 +119,9 @@ Keep it short. Example:
 
 ```
 Your 3 thumbnail options (16:9, 1280 x 720):
-1. Best Match - <reason>. Preview: <url>  Download: <downloadUrl>
-2. Alternative - <reason>. Preview: <url>  Download: <downloadUrl>
-3. Wildcard - <reason>. Preview: <url>  Download: <downloadUrl>
+1. Best Match - <reason>. Preview: <url>  Save: <downloadUrl>
+2. Alternative - <reason>. Preview: <url>  Save: <downloadUrl>
+3. Wildcard - <reason>. Preview: <url>  Save: <downloadUrl>
 Headline: "<line1> <line2>"  (suggested title: "<title>")
 Charged: 30 credits. Links expire - ask me for fresh ones any time.
 ```
@@ -138,10 +138,10 @@ Then offer next steps: a different shape, a style reference, or a new run (each 
 | Refused with a field error on `max_thumbnails` | 0 or a negative number was sent | Send 1, 2 or 3. |
 | Fewer images than asked | Balance covered fewer, or a design failed | Say how many were delivered and charged. |
 | Asked for 16:9, got 1080 x 1920 | Newer layout engine fell back to vertical | Offer one new attempt (costs again), possibly from another source. |
-| Results ignore the style reference | The image link could not be downloaded or was a web page | Ask for a direct public image link. |
+| Results ignore the style reference | FrameOS could not fetch the image link, or it was a web page | Ask for a direct public image link. |
 | Headline looks generic or unrelated | The speech could not be used, so the headline fell back to the title | Offer a run from a different source (costs again). |
 | Job failed for a project made from an uploaded file | Source file was removed after rendering | Use `clip_id`. |
-| Job failed with a download error | Private, removed or unsupported link | Ask for another public link or use a clip. |
+| Job failed because the link could not be fetched | Private, removed or unsupported link | Ask for another public link or use a clip. |
 | Job failed: "Thumbnail generation failed" or "Could not generate thumbnails for that video" | Processing error | Nothing was charged. Try a clip as the source, after asking. |
 | Job stuck in `pending` for 15 minutes | The job did not start | Stop polling; check `list_thumbnails` later. Do not start another job without asking. |
 | Links stopped working | Signed links expired | Call `list_thumbnails` for fresh links. |

@@ -23,7 +23,7 @@ Read this before creating, filling or exporting a collection.
 
 ## Bulk export procedure
 
-An export burns the captions into an MP4, using each clip's saved caption style and appearance. Exports are free. Each download link lasts about 1 hour.
+An export burns the captions into an MP4, using each clip's saved caption style and appearance. Exports are free. Each MP4 link lasts about 1 hour.
 
 ### Before exporting
 
@@ -40,7 +40,7 @@ Each `export_collection` call keeps at most 10 clips rendering. Clips past that 
 
 1. Call `export_collection(collection_id)` once.
 2. Read each entry in its list of clips:
-   - ready: it carries a download link. Done.
+   - ready: it carries an MP4 link. Done.
    - rendering: it carries a job id. Put the clip and its job id on the wait list.
    - not_started: held back to keep the call short. Leave it for the next call.
    - unavailable: it carries a reason. Explain it in plain words (for example, the clip was made before captions became editable, or it no longer exists). Do not retry that clip in this run.
@@ -65,7 +65,7 @@ Each `export_collection` call keeps at most 10 clips rendering. Clips past that 
 1. Wait about 20 seconds after the last export call, then check each job on the wait list with `get_job(job_id)`.
 2. After that, do one round over the wait list every 5-10 seconds. Take a job off the list when its state is completed, failed or cancelled.
 3. An export usually takes 15-60 seconds. Cap the total wait at about 5 minutes per batch.
-4. For each completed job, call `export_clip(clip_id)` once more, with the same arguments as before (no style), to get its download link.
+4. For each completed job, call `export_clip(clip_id)` once more, with the same arguments as before (no style), to get its MP4 link.
 5. For a failed job, read its message and tell the user. Offer one retry later (a single `export_clip` call for that clip); never loop.
 6. At the 5-minute cap: report what is ready, list what is still rendering or not started, and stop. Later, check those jobs with `get_job` and finish step 4 (or path A step 4). Do not call `export_clip` or `export_collection` again while jobs are still rendering: an extra call only returns the same jobs.
 7. If the host cannot wait between checks (a chat-only app), report progress after the first round and ask the user to say "are my FrameOS exports ready?" in a minute or two. Then resume at step 1 with the same wait list.
@@ -76,7 +76,7 @@ Show one table, in the collection's order:
 
 | # | Clip | Length | Captioned MP4 (link lasts about 1 hour) |
 |---|---|---|---|
-| 1 | Why most podcasts stall in year two | 0:58 | download link |
+| 1 | Why most podcasts stall in year two | 0:58 | MP4 link |
 | 2 | The pricing mistake | 1:12 | still rendering - ask me to check again |
 | 3 | Cold open | 0:41 | unavailable: made before captions became editable |
 
