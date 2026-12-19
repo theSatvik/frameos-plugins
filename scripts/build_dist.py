@@ -220,7 +220,7 @@ def openai_skill_text(rel_path: str, text: str) -> str:
         # Table rows for other apps (reconnect steps, app-specific errors).
         return re.sub(r"(?m)^\| (?:" + "|".join(map(re.escape, OTHER_APPS)) + r").*\n", "", text)
     if rel_path == "skills/frameos-clip/references/workflow-details.md":
-        text = re.sub(r"(?m)^(\| Has a shell \| )[^|]*\|", r"\1Codex, or any agent with a terminal |", text)
+        text = re.sub(r"(?m)^(\| Has a terminal \| )[^|]*\|", r"\1Codex, or any agent with a terminal |", text)
         return re.sub(r"(?m)^(\| Chat only \| )[^|]*\|", r"\1ChatGPT on the web, desktop or mobile |", text)
     return text
 
